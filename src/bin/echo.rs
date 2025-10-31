@@ -14,13 +14,21 @@ struct EchoNode {
 }
 
 impl Node<(), Payload> for EchoNode {
-    fn from_init(_state: (), _init: straumen::Init) -> anyhow::Result<Self>
+    fn from_init(
+        _state: (),
+        _init: straumen::Init,
+        _tx: std::sync::mpsc::Sender<Event<Payload>>,
+    ) -> anyhow::Result<Self>
     where
         Self: Sized,
     {
         Ok(EchoNode { id: 1 })
     }
-    fn step(&mut self, input: Message<Payload>, output: &mut StdoutLock) -> anyhow::Result<()> {
+    fn step(&mut self, input: Event<Payload>, output: &mut StdoutLock) -> anyhow::Result<()> {
+        let Event::Message(input) = input else {
+            panic!("Got gossip event when theres no gossip events")
+        };
+
         let mut reply = input.into_reply(Some(&mut self.id));
         // We have 2 message options: Echo, EckoOk
         match reply.body.payload {
@@ -43,7 +51,7 @@ impl Node<(), Payload> for EchoNode {
 }
 
 fn main() -> anyhow::Result<()> {
-    let _ = main_loop::<_, EchoNode, _>(());
+    let _ = main_loop::<_, EchoNode, _, _>(());
 
     Ok(())
 }

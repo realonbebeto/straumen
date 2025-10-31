@@ -15,7 +15,11 @@ struct UniqueNode {
 }
 
 impl Node<(), Payload> for UniqueNode {
-    fn from_init(_state: (), init: Init) -> anyhow::Result<Self>
+    fn from_init(
+        _state: (),
+        init: Init,
+        _tx: std::sync::mpsc::Sender<Event<Payload>>,
+    ) -> anyhow::Result<Self>
     where
         Self: Sized,
     {
@@ -24,7 +28,10 @@ impl Node<(), Payload> for UniqueNode {
             id: 1,
         })
     }
-    fn step(&mut self, input: Message<Payload>, output: &mut StdoutLock) -> anyhow::Result<()> {
+    fn step(&mut self, input: Event<Payload>, output: &mut StdoutLock) -> anyhow::Result<()> {
+        let Event::Message(input) = input else {
+            panic!("Got gossip event where theres no gossip events")
+        };
         let mut reply = input.into_reply(Some(&mut self.id));
         // We have 2 message options: Generate, GenerateOk
         match reply.body.payload {
@@ -48,7 +55,7 @@ impl Node<(), Payload> for UniqueNode {
 }
 
 fn main() -> anyhow::Result<()> {
-    let _ = main_loop::<_, UniqueNode, _>(());
+    let _ = main_loop::<_, UniqueNode, _, _>(());
 
     Ok(())
 }
